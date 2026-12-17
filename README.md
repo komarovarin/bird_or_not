@@ -110,3 +110,5 @@ python3 metrics.py
 - [ ] Evaluate all detected boxes, not just the first one
 - [ ] Measure how precision and recall change across thresholds
 - [ ] Tests for LLM and RAG
+# bird_or_not
+# bird_or_not
