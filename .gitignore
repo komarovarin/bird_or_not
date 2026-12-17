@@ -1,0 +1,14 @@
+  # Python
+__pycache__/
+
+  # pytest
+.pytest_cache/
+
+  # macOS
+.DS_Store
+
+  # Model weights: downloaded automatically upon the first launch.
+*.pt
+
+  # Images: we don’t post them due to copyright issues; see the README.
+images/**/*.jpg
