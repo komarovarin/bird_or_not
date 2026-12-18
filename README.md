@@ -4,11 +4,11 @@ A project for testing the YOLO object detection model. The model looks at an ima
 
 ## What is tested
 
-- **Model:** [YOLO](https://docs.ultralytics.com/) by Ultralytics, weights file `yolo26n.pt`.
-- **Bird / not bird rule:** the answer is "bird" only if both conditions are met:
-  1. the class of the highest-confidence box is `bird`;
+- **Model:** [YOLO](https://docs.ultralytics.com/) by Ultralytics, weights file `yolo26n.pt`, pretrained on the 80 COCO classes.
+- **Bird / not bird rule:** the answer is "bird" if at least one detected box meets both conditions:
+  1. the class is `bird`;
   2. the confidence is at least **0.6**.
-- If the model detects no objects, the answer is "not bird".
+- If no box meets both conditions, or the model detects nothing, the answer is "not bird".
 
 ## Project structure
 
@@ -20,38 +20,31 @@ bird_or_not/
 ├── images/
 │   ├── bird/              # images expected to be classified as "bird"
 │   └── not_bird/          # images expected to be classified as "not bird"
-└── yolo26n.pt             # model weights (downloaded on first run)
+└── yolo26n.pt             # model weights (downloaded on first run, not in the repository)
 ```
 
 ## Dataset and labels
 
-The expected result is defined by the **folder**: every image in `images/bird/` should be recognized as a bird, and every image in `images/not_bird/` should not. To add a test case, put an image in the right folder. No code changes are needed.
+The expected result is defined by the **folder**: every image in `images/bird/` should be recognized as a bird, and every image in `images/not_bird/` should not. To add a test case, put a `.jpg` image in the right folder. The test list is built from the folder contents, so no code changes are needed.
 
 | Image | Bird? | What it checks |
 |---|---|---|
 | bird | yes | baseline case |
+| bird-night | yes | low light |
+| bird_and_human | yes | bird and people in the same frame |
 | bird_far | yes | small bird far from the camera |
-| bird_in_night | yes | low light |
-| human_and_bird | yes | bird next to a person |
 | penguin | yes | atypical bird |
 | airplane | no | similar shape in the sky |
-| blue, dark_blue | no | empty image, the model should detect nothing |
-| butterfly | no | "butterfly" is not among the 80 COCO classes the model was trained on |
-| human_in_bird | no | person in a bird costume |
+| blue | no | empty image, the model should detect nothing |
+| butterfly | no | "butterfly" is not among the COCO classes |
+| human_is_bird | no | person in a bird costume |
 | paint_bird | no | drawing of a bird |
 
 **Requirement decision:** a drawing of a bird is **not** counted as a bird.
 
-### Preparing the images
+### Image sources
 
-The images are not included in this repository because of copyright. To run the tests, build your own set:
-
-1. Put images that contain a bird in `images/bird/` and images without one in `images/not_bird/`.
-2. Use `.jpg` files. Other formats (`.webp`, `.avif`) should be converted first.
-3. Cover the cases from the table above: a baseline bird, hard-to-detect birds (far away, low light, unusual species), and look-alikes that are not birds (aircraft, insects, costumes, drawings).
-4. Free-to-use images are available on [Unsplash](https://unsplash.com), [Pexels](https://www.pexels.com) and [Wikimedia Commons](https://commons.wikimedia.org) (check the license of each file).
-
-The test list is built from the folder contents, so new images are picked up automatically. Results will differ from the ones below if your images differ.
+All images are from [Pexels](https://www.pexels.com) and are used under the [Pexels License](https://www.pexels.com/license/). The photographer's name is part of each file name.
 
 ## Setup and usage
 
@@ -70,7 +63,7 @@ python3 -m pytest -v --tb=short
 Run a single test by image name:
 
 ```bash
-python3 -m pytest -v -k paint
+python3 -m pytest -v -k penguin
 ```
 
 Calculate metrics:
@@ -81,34 +74,35 @@ python3 metrics.py
 
 ## Results
 
-11 images, threshold 0.6:
+10 images, threshold 0.6:
 
 | | Model: "bird" | Model: "not bird" |
 |---|---|---|
 | **Bird present** | TP = 4 | FN = 1 |
-| **No bird** | FP = 1 | TN = 5 |
+| **No bird** | FP = 0 | TN = 5 |
 
-- **Precision = 0.8:** 4 of 5 "bird" answers were correct.
+- **Precision = 1.0:** all 4 "bird" answers were correct.
 - **Recall = 0.8:** 4 of 5 actual birds were found.
 
 ### Model errors found
 
 | Image | Expected | Model output | Error type |
 |---|---|---|---|
-| human_and_bird | bird | `person 0.92`, no bird detected | FN |
-| paint_bird | not bird | `bird 0.89` | FP |
+| bird_far | bird | `kite 0.65`, `boat 0.34`, no bird detected | FN |
+
+### Test code error found and fixed
+
+The first version of `is_a_bird()` evaluated only the highest-confidence box. On `bird_and_human` the model returned `person 0.91` first and `bird 0.84` second, so the test reported a false negative that the model did not make. After switching to checking all boxes, recall went from 0.6 to 0.8 with the same model.
 
 ### Limitations
 
-- The dataset is small: a single image shifts a metric by 20%, so the results are preliminary.
-- Only the highest-confidence box is evaluated. If an image contains a person and a bird and the person is detected with higher confidence, the answer is "not bird".
-- `butterfly` passed, but the model labeled it `kite` rather than recognizing it correctly.
+- The dataset is small: one image changes recall by 20%, so the results are preliminary.
+- `butterfly` passed only narrowly: the model detected it as `bird 0.59`, just below the 0.6 threshold. A slightly lower threshold would turn it into a false positive.
+- The drawing test depends on the drawing style. An earlier drawing in the set was detected as `bird 0.89`; the current one produces no detections.
 
 ## Roadmap
 
+- [x] Evaluate all detected boxes, not just the first one
 - [ ] Expand the dataset
-- [ ] Evaluate all detected boxes, not just the first one
 - [ ] Measure how precision and recall change across thresholds
 - [ ] Tests for LLM and RAG
-# bird_or_not
-# bird_or_not
