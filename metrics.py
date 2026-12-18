@@ -1,5 +1,5 @@
 from check_bird import is_a_bird
-from test_bird_or_not import dataset_bird
+from test_model.test_bird_or_not import dataset_bird
 
 
 list_limit = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
